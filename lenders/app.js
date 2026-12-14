@@ -126,7 +126,8 @@
   var FORM = [];
   function loadForm() {
     if (FORM.length) return Promise.resolve(FORM);
-    return fetch("form-v1.json", { cache: "no-cache" }).then(function (r) {
+    // 12-13: v2 = v1 plus the required exit and project months; v1 stays as it was for pages already open
+    return fetch("form-v2.json", { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error("form");
       return r.json();
     }).then(function (j) { FORM = j; return j; });
@@ -621,6 +622,7 @@
       if (f.type === "money" || f.type === "number") el.setAttribute("inputmode", "decimal");
       if (f.type === "money") { el.addEventListener("blur", function () { fmtMoneyInput(el); }); el.setAttribute("placeholder", "250,000"); }
       if (f.type === "email") { el.setAttribute("autocomplete", "email"); el.setAttribute("autocapitalize", "off"); el.setAttribute("spellcheck", "false"); }
+      if (f.id === "project_months") el.setAttribute("placeholder", "e.g. 9");  // 12-13: an example, so the empty box does not look optional
       if (f.id === "name") el.setAttribute("autocomplete", "name");
       if (f.id === "company") el.setAttribute("autocomplete", "organization");
       if (f.id === "phone") el.setAttribute("autocomplete", "tel");
@@ -670,7 +672,8 @@
         h("p", { class: "card-sub", text: "All " + quick.length + " boxes here are needed. Everything below is optional. Not sure of a number? A best guess is fine." }),
         group(1, "You"), rowOf(["name", "company"]), rowOf(["email", "role"]),
         group(2, "The property"), h("div", { class: "row addr" }, make(byId.street), make(byId.state), make(byId.zip)), make(byId.city),
-        group(3, "The numbers"), make(byId.plan_type), rowOf(["purchase_price", "arv"]), rowOf(["budget_total", "senior_loan_amount"]), make(byId.closing_date));
+        group(3, "The numbers"), make(byId.plan_type), rowOf(["purchase_price", "arv"]), rowOf(["budget_total", "senior_loan_amount"]),
+        group(4, "The timing"), rowOf(["closing_date", "exit_plan"]), make(byId.project_months));  // 12-13: exit and project length are needed to send
       form.appendChild(q);
 
       var acc = h("div", { class: "acc" });
@@ -724,7 +727,7 @@
           return;
         }
         var payload = res.values;
-        payload.form_version = "v1";
+        payload.form_version = "v2";
         btn.disabled = true; btn.textContent = "Sending...";
         var t0 = Date.now();
         ts.get().then(function (tok) {
@@ -793,6 +796,7 @@
         var n = num(raw, f.type === "money");
         if (isNaN(n) || n < 0) { errors[f.id] = f.type === "money" ? "Please type a number, like 250000 or 250k." : "Please type just a number, like 12 or 10.5."; return; }
         if (f.required_at_send && f.type === "money" && n <= 0 && f.id !== "budget_total") { errors[f.id] = "This must be more than zero. A best guess is fine."; return; }
+        if (f.id === "project_months" && (n < 1 || n > 120 || n !== Math.round(n))) { errors[f.id] = "Please type a whole number of months, like 12."; return; }  // 12-13
         v = n;
       } else if (f.type === "email") {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) { errors[f.id] = "That does not look like an email."; return; }
