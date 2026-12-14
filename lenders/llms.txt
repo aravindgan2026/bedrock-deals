@@ -10,16 +10,18 @@ Send one HTTPS POST with a JSON body to:
 
   https://peeadabyvpxgxukcevwf.supabase.co/functions/v1/portal-submit
 
-The full list of fields is in form-v1.json (same folder as this file). The machine-readable description is in openapi.json.
+The full list of fields is in form-v2.json (same folder as this file). The machine-readable description is in openapi.json.
 
-Required fields (14):
+Required fields (16):
 - name, company, email, role (loan_officer, broker or sponsor)
 - street, city, state (two letters), zip
 - plan_type (fix_flip, build_new, apartments_stabilized, apartments_value_add, rv_park or commercial)
 - purchase_price, arv (finished value), budget_total, senior_loan_amount (numbers, US dollars)
 - closing_date (YYYY-MM-DD)
+- exit_plan (sell, refinance or rent; rent means keep it and refinance later)
+- project_months (a whole number from 1 to 120: months from closing until the property is sold or refinanced. It is the plan for the project, not the lender's loan term. For a rental the borrower keeps, count to the refinance. The person's best guess is fine; do not make one up for them.)
 
-Every other field in form-v1.json is optional. Add the ones the person gave you.
+Every other field in form-v2.json is optional. Add the ones the person gave you.
 
 Rate limits for AI tools are stricter than for the web form. If a call is refused, wait and tell the person. Do not retry in a loop.
 
